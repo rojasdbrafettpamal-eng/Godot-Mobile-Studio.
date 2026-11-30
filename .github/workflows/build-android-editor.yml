@@ -63,7 +63,7 @@ jobs:
       - name: Verify APK output
         working-directory: godot
         run: |
-          APK="$(find bin/android_editor_builds -maxdepth 1 -type f \\( -name '*android_editor*arm64*.apk' -o -name '*android_editor*debug*.apk' \\) | head -n 1)"
+          APK="$(find bin/android_editor_builds -maxdepth 1 -type f \( -name '*android_editor*arm64*.apk' -o -name '*android_editor*debug*.apk' \) | head -n 1)"
           if [ -z "$APK" ]; then
             echo "No Android editor APK was produced. Contents of output directory:"
             find bin/android_editor_builds -maxdepth 2 -type f -print || true
