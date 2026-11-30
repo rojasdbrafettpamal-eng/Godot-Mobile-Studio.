@@ -1,0 +1,81 @@
+name: Build Godot Android Editor
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-android-editor.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-editor-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Android editor (arm64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout Godot source
+        uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot
+          ref: 4.7.2-stable
+          path: godot
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK and NDK
+        working-directory: godot
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Install SCons and Python build dependency
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "scons>=4.4" zstandard
+
+      - name: Build native Android editor library and APK
+        working-directory: godot
+        run: |
+          scons platform=android arch=arm64 production=yes target=editor generate_android_binaries=yes
+
+      - name: Verify APK output
+        working-directory: godot
+        run: |
+          APK="$(find bin/android_editor_builds -maxdepth 1 -type f -name '*android_editor*arm64*.apk' -o -name '*android_editor*debug*.apk' | head -n 1)"
+          if [ -z "$APK" ]; then
+            echo "No Android editor APK was produced. Contents of output directory:"
+            find bin/android_editor_builds -maxdepth 2 -type f -print || true
+            exit 1
+          fi
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+          ls -lh "$APK"
+
+      - name: Upload Android editor APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Godot-Mobile-Studio-Android-editor-arm64
+          path: godot/bin/android_editor_builds/*.apk
+          if-no-files-found: error
+          retention-days: 14
