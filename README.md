@@ -1,0 +1,2 @@
+# Godot-Mobile-Studio.
+A
