@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Android editor (arm64)
+    name: Build Android editor (ARM 32-bit)
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
@@ -55,15 +55,21 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install "scons>=4.4" zstandard
 
+      - name: Select 32-bit ARM ABI for the editor APK
+        working-directory: godot
+        run: |
+          sed -i 's/selectedAbis = \["arm64"\]/selectedAbis = ["arm32"]/' platform/android/java/build.gradle
+          grep 'selectedAbis =' platform/android/java/build.gradle
+
       - name: Build native Android editor library and APK
         working-directory: godot
         run: |
-          scons platform=android arch=arm64 production=yes target=editor generate_android_binaries=yes
+          scons platform=android arch=arm32 production=yes target=editor generate_android_binaries=yes
 
       - name: Verify APK output
         working-directory: godot
         run: |
-          APK="$(find bin/android_editor_builds -maxdepth 1 -type f \( -name '*android_editor*arm64*.apk' -o -name '*android_editor*debug*.apk' \) | head -n 1)"
+          APK="$(find bin/android_editor_builds -maxdepth 1 -type f \( -name '*android_editor*arm32*.apk' -o -name '*android_editor*debug*.apk' \) | head -n 1)"
           if [ -z "$APK" ]; then
             echo "No Android editor APK was produced. Contents of output directory:"
             find bin/android_editor_builds -maxdepth 2 -type f -print || true
@@ -75,7 +81,7 @@ jobs:
       - name: Upload Android editor APK
         uses: actions/upload-artifact@v4
         with:
-          name: Godot-Mobile-Studio-Android-editor-arm64
+          name: Godot-Mobile-Studio-Android-editor-arm32
           path: godot/bin/android_editor_builds/*.apk
           if-no-files-found: error
           retention-days: 14
