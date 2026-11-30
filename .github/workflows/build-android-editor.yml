@@ -63,6 +63,11 @@ jobs:
           sed -i 's/selectedAbis = \["arm64"\]/selectedAbis = ["arm32"]/' platform/android/java/build.gradle
           grep 'selectedAbis =' platform/android/java/build.gradle
 
+      - name: Install Android frame pacing dependency (Swappy)
+        working-directory: godot
+        run: |
+          python misc/scripts/install_swappy_android.py
+
       - name: Build native Android editor library and APK
         working-directory: godot
         run: |
